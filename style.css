@@ -1088,3 +1088,33 @@ footer {
   .guest-rsvp-controls { flex-direction: column; }
   .guest-rsvp-controls .cta { width: 100%; }
 }
+/* Append to the end of style.css */
+.live-banner {
+  width: 100%;
+  max-width: 960px;
+  margin: 24px auto;
+  padding: clamp(32px, 6vw, 64px) clamp(20px, 5vw, 56px);
+  text-align: center;
+  background: #5f6f52;
+  color: #faf7f0;
+  border: 2px solid #b8964e;
+  border-radius: 6px;
+}
+.live-banner-text {
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(1.4rem, 3.8vw, 2.1rem);
+  line-height: 1.4;
+  margin-bottom: 16px;
+}
+.live-banner-text strong { color: #f1dca6; font-weight: 700; }
+.live-banner-link {
+  color: #faf7f0;
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(0.85rem, 2.4vw, 1.05rem);
+  word-break: break-all;
+  text-decoration: underline;
+  text-decoration-color: #b8964e;
+  text-underline-offset: 4px;
+}
+.live-banner-link:hover, .live-banner-link:focus-visible { color: #f1dca6; }
+
