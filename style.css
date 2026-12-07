@@ -958,6 +958,7 @@ footer {
   place-items: center;
   overflow: hidden;
 }
+.image-viewer-stage.is-panning { cursor: grabbing; }
 .image-viewer-image {
   display: block;
   max-width: min(92vw, 1100px);
@@ -968,6 +969,15 @@ footer {
   transform-origin: center;
   transition: transform 160ms ease;
   user-select: none;
+  touch-action: none;
+  cursor: zoom-in;
+}
+.image-viewer-image.can-pan {
+  cursor: grab;
+}
+.image-viewer-image.is-panning {
+  cursor: grabbing;
+  transition: none;
 }
 .image-viewer-close {
   position: absolute;
