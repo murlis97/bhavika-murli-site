@@ -583,3 +583,95 @@ initGuestRedirectFromCsv();
     }
   });
 })();
+
+/* =========================================================
+   Story and Wedding Moments image viewer
+   ========================================================= */
+(function initImageViewer() {
+  const selectableImages = document.querySelectorAll('.story-image, .moment-photos img');
+  if (!selectableImages.length) return;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'image-viewer';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'Image viewer');
+  overlay.hidden = true;
+  overlay.innerHTML = `
+    <button class="image-viewer-close" type="button" aria-label="Close image viewer">&times;</button>
+    <div class="image-viewer-stage">
+      <img class="image-viewer-image" alt="">
+    </div>
+    <div class="image-viewer-controls" aria-label="Image zoom controls">
+      <button type="button" data-viewer-action="out" aria-label="Zoom out">&minus;</button>
+      <button type="button" data-viewer-action="reset" aria-label="Reset zoom">100%</button>
+      <button type="button" data-viewer-action="in" aria-label="Zoom in">+</button>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const stage = overlay.querySelector('.image-viewer-stage');
+  const viewerImage = overlay.querySelector('.image-viewer-image');
+  const resetButton = overlay.querySelector('[data-viewer-action="reset"]');
+  let scale = 1;
+  let opener = null;
+
+  function setScale(nextScale) {
+    scale = Math.min(4, Math.max(1, nextScale));
+    viewerImage.style.transform = `scale(${scale})`;
+    resetButton.textContent = `${Math.round(scale * 100)}%`;
+  }
+
+  function closeViewer() {
+    if (overlay.hidden) return;
+    overlay.hidden = true;
+    document.body.classList.remove('image-viewer-open');
+    setScale(1);
+    if (opener) opener.focus();
+  }
+
+  function openViewer(image) {
+    opener = image;
+    viewerImage.src = image.currentSrc || image.src;
+    viewerImage.alt = image.alt || 'Expanded photo';
+    setScale(1);
+    overlay.hidden = false;
+    document.body.classList.add('image-viewer-open');
+    overlay.querySelector('.image-viewer-close').focus();
+  }
+
+  selectableImages.forEach(image => {
+    image.classList.add('image-viewer-trigger');
+    image.setAttribute('tabindex', '0');
+    image.setAttribute('role', 'button');
+    image.setAttribute('aria-label', `${image.alt || 'Photo'}. Open image viewer`);
+
+    image.addEventListener('click', () => openViewer(image));
+    image.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openViewer(image);
+      }
+    });
+  });
+
+  overlay.querySelector('.image-viewer-close').addEventListener('click', closeViewer);
+  overlay.querySelector('[data-viewer-action="out"]').addEventListener('click', () => setScale(scale - 0.25));
+  overlay.querySelector('[data-viewer-action="in"]').addEventListener('click', () => setScale(scale + 0.25));
+  resetButton.addEventListener('click', () => setScale(1));
+
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) closeViewer();
+  });
+  overlay.addEventListener('wheel', event => {
+    event.preventDefault();
+    setScale(scale + (event.deltaY < 0 ? 0.25 : -0.25));
+  }, { passive: false });
+  overlay.addEventListener('dblclick', event => {
+    if (event.target === viewerImage) setScale(scale > 1 ? 1 : 2);
+  });
+  window.addEventListener('scroll', closeViewer, { passive: true });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeViewer();
+  });
+})();
