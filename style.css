@@ -786,6 +786,18 @@ footer {
 
 .story-chapters { margin-top: 20px; }
 .story-instagram { margin: 28px 0 4px; text-align: center; }
+.page-link-callout {
+  margin: 28px 0 4px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.page-link-callout p {
+  margin: 0 0 14px;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+.page-link-callout .cta { margin-top: 0; }
 .story-instagram .cta {
   display: inline-flex;
   align-items: center;
@@ -830,7 +842,7 @@ footer {
     margin: 0 0 14px;
     font-size: 19.5px;
     letter-spacing: 0.8px;
-    text-align: left;
+    text-align: center;
     white-space: normal;
     writing-mode: horizontal-tb;
     transform: none;
