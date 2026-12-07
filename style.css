@@ -59,8 +59,8 @@ a { color: inherit; }
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 34px;
-  max-width: var(--max-width);
+  gap: clamp(12px, 2vw, 26px);
+  max-width: 1100px;
   margin: 0 auto;
   padding: 0;
 }
@@ -100,6 +100,19 @@ a { color: inherit; }
   color: #FBF9F0;
 }
 .site-tab.active[href="RSVP.html"]::after { background: #FBF9F0; }
+.site-tab-new {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: #6f1d2b;
+  color: #fffaf0;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 1.4;
+  vertical-align: 1px;
+}
 
 /* ============================================
    Hero / Arch card
@@ -853,6 +866,64 @@ footer {
   margin: 0 0 10px;
 }
 .story-chapter p { color: var(--ink-soft); font-size: 15px; margin: 0; }
+.moments-page .story-chapter { grid-template-columns: 1fr; }
+.moment-photos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.moment-photos figure {
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.moment-photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.moment-photos figcaption {
+  padding: 9px 12px;
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-style: italic;
+  text-align: center;
+}
+.moment-coming-soon {
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.moment-coming-soon span {
+  color: var(--gold-deep);
+  font-family: var(--font-display);
+  font-size: 26px;
+  letter-spacing: 1px;
+}
+.moment-coming-soon div { text-align: center; }
+.moment-coming-soon p,
+.moment-credit {
+  margin: 10px 0 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-align: center;
+}
+.moment-coming-soon a,
+.moment-credit a {
+  color: var(--gold-deep);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.moments-teaser .story-photo img { object-fit: cover; }
 
 /* ============================================
    Detailed Events page (access-gated)
