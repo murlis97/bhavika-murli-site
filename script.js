@@ -613,11 +613,77 @@ initGuestRedirectFromCsv();
   const viewerImage = overlay.querySelector('.image-viewer-image');
   const resetButton = overlay.querySelector('[data-viewer-action="reset"]');
   let scale = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragStart = null;
+  let activePointers = new Map();
+  let pinchStart = null;
   let opener = null;
+  let baseViewerWidth = 0;
+  let baseViewerHeight = 0;
 
-  function setScale(nextScale) {
-    scale = Math.min(4, Math.max(1, nextScale));
-    viewerImage.style.transform = `scale(${scale})`;
+  function applyTransform() {
+    viewerImage.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
+  }
+
+  function constrainPan() {
+    const stageRect = stage.getBoundingClientRect();
+    const scaledWidth = viewerImage.offsetWidth * scale;
+    const scaledHeight = viewerImage.offsetHeight * scale;
+    const maxX = Math.max(stageRect.width / 2, scaledWidth / 2);
+    const maxY = Math.max(stageRect.height / 2, scaledHeight / 2);
+    panX = Math.min(maxX, Math.max(-maxX, panX));
+    panY = Math.min(maxY, Math.max(-maxY, panY));
+  }
+
+  function updateViewerWindow() {
+    if (!baseViewerWidth || !baseViewerHeight) return;
+
+    const maxWidth = Math.min(window.innerWidth * 0.92, 1100);
+    const maxHeight = window.innerHeight - (window.innerWidth < 620 ? 126 : 150);
+    const zoomWindowFactor = 1 + ((scale - 1) / 5) * 0.5;
+    const viewportFactor = Math.min(
+      maxWidth / baseViewerWidth,
+      maxHeight / baseViewerHeight
+    );
+    const factor = Math.min(1.5, zoomWindowFactor, viewportFactor);
+
+    const width = Math.max(1, baseViewerWidth * factor);
+    const height = Math.max(1, baseViewerHeight * factor);
+    stage.style.width = `${width}px`;
+    stage.style.height = `${height}px`;
+  }
+
+  function setScale(nextScale, focalPoint) {
+    const oldScale = scale;
+    const oldPanX = panX;
+    const oldPanY = panY;
+    scale = Math.min(6, Math.max(1, nextScale));
+
+    if (scale === 1) {
+      panX = 0;
+      panY = 0;
+    } else if (focalPoint && oldScale > 0) {
+      updateViewerWindow();
+      const updatedStageRect = stage.getBoundingClientRect();
+      const focusX = focalPoint.x - updatedStageRect.left - updatedStageRect.width / 2;
+      const focusY = focalPoint.y - updatedStageRect.top - updatedStageRect.height / 2;
+      const imageX = (focusX - oldPanX) / oldScale;
+      const imageY = (focusY - oldPanY) / oldScale;
+      panX = focusX - imageX * scale;
+      panY = focusY - imageY * scale;
+      constrainPan();
+    } else {
+      updateViewerWindow();
+      constrainPan();
+    }
+
+    if (scale === 1) {
+      panX = 0;
+      panY = 0;
+    }
+    applyTransform();
+    viewerImage.classList.toggle('can-pan', scale > 1);
     resetButton.textContent = `${Math.round(scale * 100)}%`;
   }
 
@@ -631,6 +697,22 @@ initGuestRedirectFromCsv();
 
   function openViewer(image) {
     opener = image;
+    baseViewerWidth = 0;
+    baseViewerHeight = 0;
+    viewerImage.onload = function () {
+      const maxWidth = Math.min(window.innerWidth * 0.92, 1100);
+      const maxHeight = window.innerHeight - (window.innerWidth < 620 ? 126 : 150);
+      const fit = Math.min(
+        maxWidth / viewerImage.naturalWidth,
+        maxHeight / viewerImage.naturalHeight,
+        1
+      );
+      baseViewerWidth = viewerImage.naturalWidth * fit;
+      baseViewerHeight = viewerImage.naturalHeight * fit;
+      stage.style.width = `${baseViewerWidth}px`;
+      stage.style.height = `${baseViewerHeight}px`;
+      updateViewerWindow();
+    };
     viewerImage.src = image.currentSrc || image.src;
     viewerImage.alt = image.alt || 'Expanded photo';
     setScale(1);
@@ -655,8 +737,8 @@ initGuestRedirectFromCsv();
   });
 
   overlay.querySelector('.image-viewer-close').addEventListener('click', closeViewer);
-  overlay.querySelector('[data-viewer-action="out"]').addEventListener('click', () => setScale(scale - 0.25));
-  overlay.querySelector('[data-viewer-action="in"]').addEventListener('click', () => setScale(scale + 0.25));
+  overlay.querySelector('[data-viewer-action="out"]').addEventListener('click', () => setScale(scale - 0.5));
+  overlay.querySelector('[data-viewer-action="in"]').addEventListener('click', () => setScale(scale + 0.5));
   resetButton.addEventListener('click', () => setScale(1));
 
   overlay.addEventListener('click', event => {
@@ -664,11 +746,84 @@ initGuestRedirectFromCsv();
   });
   overlay.addEventListener('wheel', event => {
     event.preventDefault();
-    setScale(scale + (event.deltaY < 0 ? 0.25 : -0.25));
+    setScale(scale + (event.deltaY < 0 ? 0.5 : -0.5), {
+      x: event.clientX,
+      y: event.clientY
+    });
   }, { passive: false });
   overlay.addEventListener('dblclick', event => {
-    if (event.target === viewerImage) setScale(scale > 1 ? 1 : 2);
+    if (event.target === viewerImage) {
+      setScale(scale > 1 ? 1 : 2, {
+        x: event.clientX,
+        y: event.clientY
+      });
+    }
   });
+
+  stage.addEventListener('pointerdown', event => {
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    stage.setPointerCapture(event.pointerId);
+
+    if (activePointers.size === 2) {
+      const points = Array.from(activePointers.values());
+      pinchStart = {
+        distance: Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y),
+        scale,
+        center: {
+          x: (points[0].x + points[1].x) / 2,
+          y: (points[0].y + points[1].y) / 2
+        }
+      };
+      dragStart = null;
+      return;
+    }
+
+    dragStart = {
+      x: event.clientX,
+      y: event.clientY,
+      panX,
+      panY
+    };
+    stage.classList.add('is-panning');
+  });
+
+  stage.addEventListener('pointermove', event => {
+    if (!activePointers.has(event.pointerId)) return;
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (activePointers.size === 2 && pinchStart) {
+      const points = Array.from(activePointers.values());
+      const distance = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
+      const center = {
+        x: (points[0].x + points[1].x) / 2,
+        y: (points[0].y + points[1].y) / 2
+      };
+      setScale(pinchStart.scale * distance / pinchStart.distance, center);
+      return;
+    }
+
+    if (!dragStart) return;
+    panX = dragStart.panX + (event.clientX - dragStart.x) * 5;
+    panY = dragStart.panY + (event.clientY - dragStart.y) * 5;
+    constrainPan();
+    applyTransform();
+  });
+
+  function stopPanning(event) {
+    activePointers.delete(event.pointerId);
+    if (stage.hasPointerCapture(event.pointerId)) {
+      stage.releasePointerCapture(event.pointerId);
+    }
+    if (activePointers.size < 2) pinchStart = null;
+    if (activePointers.size === 0) {
+      dragStart = null;
+      stage.classList.remove('is-panning');
+    }
+  }
+
+  stage.addEventListener('pointerup', stopPanning);
+  stage.addEventListener('pointercancel', stopPanning);
+  window.addEventListener('resize', updateViewerWindow, { passive: true });
   window.addEventListener('scroll', closeViewer, { passive: true });
 
   document.addEventListener('keydown', event => {
